@@ -24,18 +24,22 @@ const db = new sqlite3.Database('./banking.db')
 // Initialize database tables
 const initDatabase = () => {
   db.serialize(() => {
-    // Users table
-    db.run(`
-      CREATE TABLE IF NOT EXISTS users (
-        id TEXT PRIMARY KEY,
-        email TEXT UNIQUE NOT NULL,
-        password TEXT NOT NULL,
-        firstName TEXT NOT NULL,
-        lastName TEXT NOT NULL,
-        role TEXT DEFAULT 'customer',
-        createdAt DATETIME DEFAULT CURRENT_TIMESTAMP
-      )
-    `)
+         // Users table
+     db.run(`
+       CREATE TABLE IF NOT EXISTS users (
+         id TEXT PRIMARY KEY,
+         email TEXT UNIQUE NOT NULL,
+         password TEXT NOT NULL,
+         firstName TEXT NOT NULL,
+         lastName TEXT NOT NULL,
+         aadharNumber TEXT UNIQUE,
+         age INTEGER,
+         gender TEXT CHECK(gender IN ('male', 'female', 'other')),
+         phoneNumber TEXT,
+         role TEXT DEFAULT 'customer',
+         createdAt DATETIME DEFAULT CURRENT_TIMESTAMP
+       )
+     `)
 
     // Accounts table
     db.run(`
@@ -109,7 +113,7 @@ const generateAccountNumber = () => {
 // Auth routes
 app.post('/api/auth/register', async (req, res) => {
   try {
-    const { email, password, firstName, lastName } = req.body
+    const { email, password, firstName, lastName, aadharNumber, age, gender, phoneNumber } = req.body
 
     // Check if user already exists
     db.get('SELECT * FROM users WHERE email = ?', [email], async (err, row) => {
@@ -120,14 +124,26 @@ app.post('/api/auth/register', async (req, res) => {
         return res.status(400).json({ message: 'User already exists' })
       }
 
+      // Check if Aadhar number already exists
+      if (aadharNumber) {
+        db.get('SELECT * FROM users WHERE aadharNumber = ?', [aadharNumber], async (err, aadharRow) => {
+          if (err) {
+            return res.status(500).json({ message: 'Database error' })
+          }
+          if (aadharRow) {
+            return res.status(400).json({ message: 'Aadhar number already registered' })
+          }
+        })
+      }
+
       // Hash password
       const hashedPassword = await bcrypt.hash(password, 10)
       const userId = uuidv4()
 
-      // Create user
-      db.run(
-        'INSERT INTO users (id, email, password, firstName, lastName) VALUES (?, ?, ?, ?, ?)',
-        [userId, email, hashedPassword, firstName, lastName],
+             // Create user
+       db.run(
+         'INSERT INTO users (id, email, password, firstName, lastName, aadharNumber, age, gender, phoneNumber) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)',
+         [userId, email, hashedPassword, firstName, lastName, aadharNumber, age, gender, phoneNumber],
         function(err) {
           if (err) {
             return res.status(500).json({ message: 'Error creating user' })
@@ -200,21 +216,41 @@ app.post('/api/auth/login', async (req, res) => {
 })
 
 app.get('/api/auth/me', authenticateToken, (req, res) => {
-  res.json({ user: req.user })
+  const userId = req.user.id
+  
+  db.get('SELECT id, email, firstName, lastName, aadharNumber, age, gender, phoneNumber, role FROM users WHERE id = ?', [userId], (err, user) => {
+    if (err) {
+      return res.status(500).json({ message: 'Database error' })
+    }
+    if (!user) {
+      return res.status(404).json({ message: 'User not found' })
+    }
+    res.json({ user: user })
+  })
 })
 
 app.put('/api/auth/profile', authenticateToken, (req, res) => {
-  const { firstName, lastName, email } = req.body
+  const { firstName, lastName, email, aadharNumber, age, gender, phoneNumber } = req.body
   const userId = req.user.id
 
   db.run(
-    'UPDATE users SET firstName = ?, lastName = ?, email = ? WHERE id = ?',
-    [firstName, lastName, email, userId],
+    'UPDATE users SET firstName = ?, lastName = ?, email = ?, aadharNumber = ?, age = ?, gender = ?, phoneNumber = ? WHERE id = ?',
+    [firstName, lastName, email, aadharNumber, age, gender, phoneNumber, userId],
     function(err) {
       if (err) {
         return res.status(500).json({ message: 'Error updating profile' })
       }
-      res.json({ message: 'Profile updated successfully' })
+      
+      // Return updated user data
+      db.get('SELECT id, email, firstName, lastName, aadharNumber, age, gender, phoneNumber, role FROM users WHERE id = ?', [userId], (err, user) => {
+        if (err) {
+          return res.status(500).json({ message: 'Error fetching updated user data' })
+        }
+        res.json({ 
+          message: 'Profile updated successfully',
+          user: user
+        })
+      })
     }
   )
 })

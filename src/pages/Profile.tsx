@@ -9,6 +9,10 @@ interface ProfileForm {
   firstName: string
   lastName: string
   email: string
+  aadharNumber: string
+  age: number
+  gender: 'male' | 'female' | 'other'
+  phoneNumber: string
 }
 
 interface PasswordForm {
@@ -18,7 +22,7 @@ interface PasswordForm {
 }
 
 const Profile = () => {
-  const { user, logout } = useAuth()
+  const { user, logout, updateUser } = useAuth()
   const [loading, setLoading] = useState(false)
   const [passwordLoading, setPasswordLoading] = useState(false)
   const [showPassword, setShowPassword] = useState(false)
@@ -44,10 +48,15 @@ const Profile = () => {
 
   useEffect(() => {
     if (user) {
+      console.log('Setting profile form with user data:', user)
       resetProfile({
         firstName: user.firstName,
         lastName: user.lastName,
         email: user.email,
+        aadharNumber: user.aadharNumber || '',
+        age: user.age || 0,
+        gender: user.gender || 'male',
+        phoneNumber: user.phoneNumber || '',
       })
     }
   }, [user, resetProfile])
@@ -55,10 +64,22 @@ const Profile = () => {
   const onProfileSubmit = async (data: ProfileForm) => {
     setLoading(true)
     try {
-      await api.put('/auth/profile', data)
+      const response = await api.put('/auth/profile', data)
       toast.success('Profile updated successfully')
-      // Refresh user data
-      window.location.reload()
+      // Update user context with new data
+      if (response.data.user) {
+        updateUser(response.data.user)
+        // Also refresh the form with the updated data
+        resetProfile({
+          firstName: response.data.user.firstName,
+          lastName: response.data.user.lastName,
+          email: response.data.user.email,
+          aadharNumber: response.data.user.aadharNumber || '',
+          age: response.data.user.age || 0,
+          gender: response.data.user.gender || 'male',
+          phoneNumber: response.data.user.phoneNumber || '',
+        })
+      }
     } catch (error: any) {
       toast.error(error.response?.data?.message || 'Failed to update profile')
     } finally {
@@ -177,6 +198,91 @@ const Profile = () => {
               {profileErrors.email && (
                 <p className="mt-1 text-sm text-red-600">{profileErrors.email.message}</p>
               )}
+            </div>
+
+            <div>
+              <label htmlFor="aadharNumber" className="block text-sm font-medium text-gray-700">
+                Aadhar Number
+              </label>
+              <input
+                {...registerProfile('aadharNumber', {
+                  required: 'Aadhar number is required',
+                  pattern: {
+                    value: /^\d{12}$/,
+                    message: 'Aadhar number must be exactly 12 digits',
+                  },
+                })}
+                type="text"
+                className="input-field"
+                placeholder="Enter 12-digit Aadhar number"
+                maxLength={12}
+              />
+              {profileErrors.aadharNumber && (
+                <p className="mt-1 text-sm text-red-600">{profileErrors.aadharNumber.message}</p>
+              )}
+            </div>
+
+            <div>
+              <label htmlFor="phoneNumber" className="block text-sm font-medium text-gray-700">
+                Phone Number
+              </label>
+              <input
+                {...registerProfile('phoneNumber', {
+                  required: 'Phone number is required',
+                  pattern: {
+                    value: /^[6-9]\d{9}$/,
+                    message: 'Please enter a valid 10-digit Indian mobile number',
+                  },
+                })}
+                type="tel"
+                className="input-field"
+                placeholder="Enter 10-digit phone number"
+                maxLength={10}
+              />
+              {profileErrors.phoneNumber && (
+                <p className="mt-1 text-sm text-red-600">{profileErrors.phoneNumber.message}</p>
+              )}
+            </div>
+
+            <div className="grid grid-cols-2 gap-4">
+              <div>
+                <label htmlFor="age" className="block text-sm font-medium text-gray-700">
+                  Age
+                </label>
+                <input
+                  {...registerProfile('age', {
+                    required: 'Age is required',
+                    min: { value: 18, message: 'Age must be at least 18' },
+                    max: { value: 120, message: 'Age must be less than 120' },
+                  })}
+                  type="number"
+                  className="input-field"
+                  placeholder="Enter your age"
+                  min={18}
+                  max={120}
+                />
+                {profileErrors.age && (
+                  <p className="mt-1 text-sm text-red-600">{profileErrors.age.message}</p>
+                )}
+              </div>
+
+              <div>
+                <label htmlFor="gender" className="block text-sm font-medium text-gray-700">
+                  Gender
+                </label>
+                <select
+                  {...registerProfile('gender', { required: 'Gender is required' })}
+                  className="input-field"
+                >
+                  <option value="">Select gender</option>
+                  <option value="male">Male</option>
+                  <option value="female">Female</option>
+                  <option value="other">Other</option>
+                </select>
+                {profileErrors.gender && (
+                  <p className="mt-1 text-sm text-red-600">{profileErrors.gender.message}</p>
+                )}
+              </div>
             </div>
 
             <button

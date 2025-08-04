@@ -10,6 +10,10 @@ interface RegisterForm {
   email: string
   password: string
   confirmPassword: string
+  aadharNumber: string
+  age: number
+  gender: 'male' | 'female' | 'other'
+  phoneNumber: string
 }
 
 const Register = () => {
@@ -200,6 +204,91 @@ const Register = () => {
               {errors.confirmPassword && (
                 <p className="mt-1 text-sm text-red-600">{errors.confirmPassword.message}</p>
               )}
+            </div>
+
+            <div>
+              <label htmlFor="aadharNumber" className="block text-sm font-medium text-gray-700">
+                Aadhar Number
+              </label>
+              <input
+                {...register('aadharNumber', {
+                  required: 'Aadhar number is required',
+                  pattern: {
+                    value: /^\d{12}$/,
+                    message: 'Aadhar number must be exactly 12 digits',
+                  },
+                })}
+                type="text"
+                className="input-field"
+                placeholder="Enter 12-digit Aadhar number"
+                maxLength={12}
+              />
+              {errors.aadharNumber && (
+                <p className="mt-1 text-sm text-red-600">{errors.aadharNumber.message}</p>
+              )}
+            </div>
+
+            <div>
+              <label htmlFor="phoneNumber" className="block text-sm font-medium text-gray-700">
+                Phone Number
+              </label>
+              <input
+                {...register('phoneNumber', {
+                  required: 'Phone number is required',
+                  pattern: {
+                    value: /^[6-9]\d{9}$/,
+                    message: 'Please enter a valid 10-digit Indian mobile number',
+                  },
+                })}
+                type="tel"
+                className="input-field"
+                placeholder="Enter 10-digit phone number"
+                maxLength={10}
+              />
+              {errors.phoneNumber && (
+                <p className="mt-1 text-sm text-red-600">{errors.phoneNumber.message}</p>
+              )}
+            </div>
+
+            <div className="grid grid-cols-2 gap-4">
+              <div>
+                <label htmlFor="age" className="block text-sm font-medium text-gray-700">
+                  Age
+                </label>
+                <input
+                  {...register('age', {
+                    required: 'Age is required',
+                    min: { value: 18, message: 'Age must be at least 18' },
+                    max: { value: 120, message: 'Age must be less than 120' },
+                  })}
+                  type="number"
+                  className="input-field"
+                  placeholder="Enter your age"
+                  min={18}
+                  max={120}
+                />
+                {errors.age && (
+                  <p className="mt-1 text-sm text-red-600">{errors.age.message}</p>
+                )}
+              </div>
+
+              <div>
+                <label htmlFor="gender" className="block text-sm font-medium text-gray-700">
+                  Gender
+                </label>
+                <select
+                  {...register('gender', { required: 'Gender is required' })}
+                  className="input-field"
+                >
+                  <option value="">Select gender</option>
+                  <option value="male">Male</option>
+                  <option value="female">Female</option>
+                  <option value="other">Other</option>
+                </select>
+                {errors.gender && (
+                  <p className="mt-1 text-sm text-red-600">{errors.gender.message}</p>
+                )}
+              </div>
             </div>
           </div>
 

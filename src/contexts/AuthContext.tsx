@@ -8,6 +8,10 @@ interface User {
   email: string
   firstName: string
   lastName: string
+  aadharNumber?: string
+  age?: number
+  gender?: 'male' | 'female' | 'other'
+  phoneNumber?: string
   role: 'customer' | 'admin'
 }
 
@@ -16,6 +20,7 @@ interface AuthContextType {
   login: (email: string, password: string) => Promise<void>
   register: (userData: RegisterData) => Promise<void>
   logout: () => void
+  updateUser: (userData: Partial<User>) => void
   loading: boolean
 }
 
@@ -24,6 +29,10 @@ interface RegisterData {
   password: string
   firstName: string
   lastName: string
+  aadharNumber: string
+  age: number
+  gender: 'male' | 'female' | 'other'
+  phoneNumber: string
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined)
@@ -109,11 +118,19 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
     toast.success('Logged out successfully')
   }
 
+  const updateUser = (userData: Partial<User>) => {
+    if (user) {
+      console.log('Updating user with data:', userData)
+      setUser({ ...user, ...userData })
+    }
+  }
+
   const value = {
     user,
     login,
     register,
     logout,
+    updateUser,
     loading
   }
 
